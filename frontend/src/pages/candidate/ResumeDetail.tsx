@@ -33,7 +33,7 @@ function AnalysisPanel({ analysis }: { analysis: ResumeAnalysis }) {
             Generated {formatDate(analysis.createdAt, true)}
             {engine && <> · Engine: <span className="font-medium text-foreground">{engine}</span></>}
           </p>
-          <p className="text-xs text-muted-foreground">The score is guidance for improvement, not a hiring decision.</p>
+          <p className="text-xs text-muted-foreground">This score is an internal compatibility estimate for improvement. It is not a verified result from a commercial ATS and not a hiring decision.</p>
         </div>
       </div>
 

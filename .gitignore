@@ -34,3 +34,9 @@ ai-service/.mypy_cache/
 # Uploads / storage
 backend/storage/
 uploads/
+
+# Playwright
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
+frontend/playwright/.cache/

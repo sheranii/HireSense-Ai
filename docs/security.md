@@ -3,7 +3,7 @@
 ## Authentication and sessions
 
 - Passwords are hashed with BCrypt. Minimum length is 8 characters with at least one letter and one number.
-- Access tokens are short-lived JWTs (15 minutes default, HS256 with a Base64 secret of at least 32 bytes).
+- Access tokens are short-lived JWTs (15 minutes default, HMAC signature with the algorithm chosen by key length: HS256 for 32–47 bytes, HS384 for 48–63 bytes, HS512 for 64+ bytes, from a Base64 secret of at least 32 bytes).
 - Refresh tokens are random values stored only as SHA-256 hashes. Every refresh rotates the token. Presenting a revoked token revokes the whole token family (`TokenFamilyRevoker` commits in a new transaction).
 - Disabling an account or changing roles revokes all refresh tokens for that user.
 - Login and register are rate limited per IP (`RATE_LIMIT_AUTH_PER_MINUTE`), general API calls have a higher limit (`RATE_LIMIT_API_PER_MINUTE`).
@@ -29,6 +29,10 @@
 - Resume text sent to the AI service (and to an optional LLM for interview questions) is wrapped in `<untrusted_resume>` tags. Prompt-injection patterns inside resume text are detected and the text is sanitized/limited. The LLM never receives tool access and its output is only used to draft practice questions.
 - The default interview provider is `template`, which needs no external provider or key. An OpenAI-compatible provider is optional and falls back to templates on any error.
 - Skill keywords are matched on the server against a seeded taxonomy (38 skills with aliases) and the AI service output is validated before saving.
+
+## ATS score disclaimer
+
+- The ATS compatibility score is an internal estimate built from resume structure, keywords, readability, formatting and job skill alignment. The resume analysis screen states that it is an internal compatibility estimate, not a verified result from a commercial ATS, and not a hiring decision.
 
 ## Uploads
 

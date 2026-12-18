@@ -1,4 +1,4 @@
-import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -18,7 +18,7 @@ const companyName = `E2E Labs ${unique}`
 const jobTitle = `E2E Backend Engineer ${unique}`
 const adminEmail = process.env.E2E_ADMIN_EMAIL || 'admin@hiresense.dev'
 const adminPassword = process.env.E2E_ADMIN_PASSWORD || 'Password123'
-const resumeFile = path.join(__dirname, 'fixtures', 'sample-resume.docx')
+const resumeFile = fileURLToPath(new URL('./fixtures/sample-resume.docx', import.meta.url))
 
 async function signOut(page: Page) {
   await page.getByRole('button', { name: 'Account menu' }).click()

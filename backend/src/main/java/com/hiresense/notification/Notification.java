@@ -30,7 +30,7 @@ public class Notification {
 
     public String link;
 
-    @Column(name = "is_read", nullable = false)
+    @Column(name = "read", nullable = false)
     public boolean isRead = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -16,9 +16,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("""
             select distinct u from User u join u.roles r
-            where (:role is null or r.name = :role)
-              and (:query is null or lower(u.email) like lower(concat('%', :query, '%'))
-                   or lower(u.fullName) like lower(concat('%', :query, '%')))
+            where (cast(:role as string) is null or r.name = cast(:role as string))
+              and (cast(:query as string) is null or lower(u.email) like lower(concat('%', cast(:query as string), '%'))
+                   or lower(u.fullName) like lower(concat('%', cast(:query as string), '%')))
             """)
     Page<User> search(@Param("role") String role, @Param("query") String query, Pageable pageable);
 }

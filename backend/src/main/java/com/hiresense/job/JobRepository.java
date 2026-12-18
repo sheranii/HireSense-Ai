@@ -15,13 +15,13 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
     @Query("""
             select j from Job j
             where j.status = 'PUBLISHED'
-              and (:query is null or lower(j.title) like lower(concat('%', :query, '%'))
-                   or lower(j.company) like lower(concat('%', :query, '%'))
-                   or lower(coalesce(j.description, '')) like lower(concat('%', :query, '%')))
-              and (:location is null or lower(coalesce(j.location, '')) like lower(concat('%', :location, '%')))
+              and (cast(:query as string) is null or lower(j.title) like lower(concat('%', cast(:query as string), '%'))
+                   or lower(j.company) like lower(concat('%', cast(:query as string), '%'))
+                   or lower(coalesce(j.description, '')) like lower(concat('%', cast(:query as string), '%')))
+              and (cast(:location as string) is null or lower(coalesce(j.location, '')) like lower(concat('%', cast(:location as string), '%')))
               and (:remote is null or j.remote = :remote)
-              and (:level is null or j.experienceLevel = :level)
-              and (:type is null or j.employmentType = :type)
+              and (cast(:level as string) is null or j.experienceLevel = cast(:level as string))
+              and (cast(:type as string) is null or j.employmentType = cast(:type as string))
             """)
     Page<Job> searchPublished(@Param("query") String query,
                               @Param("location") String location,

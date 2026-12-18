@@ -17,11 +17,11 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
             select a from Application a
             where a.job.id = :jobId
               and (:status is null or a.status = :status)
-              and (:query is null or lower(a.candidate.fullName) like lower(concat('%', :query, '%'))
-                   or lower(a.candidate.email) like lower(concat('%', :query, '%')))
-              and (:skill is null or exists (
+              and (cast(:query as string) is null or lower(a.candidate.fullName) like lower(concat('%', cast(:query as string), '%'))
+                   or lower(a.candidate.email) like lower(concat('%', cast(:query as string), '%')))
+              and (cast(:skill as string) is null or exists (
                    select 1 from CandidateSkill cs
-                   where cs.candidate.id = a.candidate.id and lower(cs.skill.name) = lower(:skill)))
+                   where cs.candidate.id = a.candidate.id and lower(cs.skill.name) = lower(cast(:skill as string))))
             """)
     Page<Application> findForJob(@Param("jobId") UUID jobId,
                                  @Param("status") ApplicationStatus status,

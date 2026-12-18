@@ -12,7 +12,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
     @Query("""
             select a from AuditLog a
-            where (:action is null or a.action = :action)
+            where (cast(:action as string) is null or a.action = cast(:action as string))
               and (:actorId is null or a.actorId = :actorId)
             """)
     Page<AuditLog> search(@Param("action") String action, @Param("actorId") UUID actorId, Pageable pageable);

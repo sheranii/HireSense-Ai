@@ -1,0 +1,31 @@
+# H2-backed test profile. Schema is created from the H2-compatible test DDL.
+spring:
+  datasource:
+    url: jdbc:h2:mem:hiresense;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+
+app:
+  storage:
+    path: ${java.io.tmpdir}/hiresense-test-storage
+  ai:
+    base-url: http://localhost:9
+    timeout-seconds: 1
+    connect-timeout-seconds: 1
+  rate-limit:
+    auth-per-minute: 1000
+    api-per-minute: 1000
+
+logging:
+  level:
+    root: WARN
+    com.hiresense: INFO

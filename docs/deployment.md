@@ -11,7 +11,7 @@ Services and ports:
 
 | Service | Container port | Host port (default) | Health |
 | --- | --- | --- | --- |
-| frontend (nginx) | 80 | 3000 | nginx serves the SPA; `/api` proxies to `backend:8080` |
+| frontend (nginx) | 80 | 3000 | nginx serves the SPA; `/api` and `/actuator` proxy to `backend:8080` |
 | backend | 8080 | 8080 | `/actuator/health` |
 | ai-service | 8000 | 8000 | `/health` |
 | postgres | 5432 | 5432 | `pg_isready` |
@@ -42,7 +42,7 @@ See [.env.example](../.env.example). Never commit `.env`.
 - [ ] `CORS_ALLOWED_ORIGINS` restricted to real origins
 - [ ] TLS terminated by a reverse proxy or load balancer in front of the frontend and API
 - [ ] `SEED_DEMO_DATA=false`
-- [ ] `POSTGRES_PORT` and `BACKEND_PORT` and `AI_SERVICE_PORT` not exposed publicly; publish only the frontend through the proxy
+- [ ] `POSTGRES_PORT`, `BACKEND_PORT` and `AI_SERVICE_PORT` not exposed publicly; publish only the frontend through the proxy
 - [ ] Regular backups of the PostgreSQL volume and resume storage volume
 - [ ] Log collection for backend and AI service (both log to stdout)
 - [ ] `AI_PROVIDER=template` unless an external provider is desired and its key is set only on the AI service
@@ -54,16 +54,40 @@ See [.env.example](../.env.example). Never commit `.env`.
 - The AI service is stateless and can be scaled horizontally.
 - Flyway runs on backend start and is safe with a single starting instance; for multiple replicas, run migrations as a separate step first.
 
-## Hosting options
+## Managed hosting options and free-tier limits
 
-Any host that can run Docker Compose works (a small VPS, a PaaS that accepts a Compose file, or a Kubernetes cluster later). A managed PostgreSQL can replace the `postgres` service by setting `SPRING_DATASOURCE_URL`, `POSTGRES_USER` and `POSTGRES_PASSWORD` and removing the `postgres` service and its dependency.
+Checked December 2026. None of these providers was used for this repository yet: no account, payment method or API token for a hosting provider was available during development, and the project rules forbid entering billing details without approval. There is therefore **no live demo URL** at this time. Do not claim the project is deployed.
+
+Options that need no payment card (limits from provider documentation, December 2026):
+
+| Provider | Free limits | Fit for HireSense AI |
+| --- | --- | --- |
+| Railway Free | 1 project, up to 3 services, 1 vCPU and 0.5 GB RAM each, 1 volume 0.5 GB, $5 usage per month, services sleep after idle | Fits backend + AI service + managed PostgreSQL, but not the fourth nginx container. The frontend can move to a static host. |
+| Render Free | Web service 512 MB RAM, 0.1 CPU, 750 instance hours per month, sleeps after 15 minutes; free PostgreSQL expires 30 days after creation | Backend + managed PostgreSQL can run, AI service must fit in another service; database expiry needs a different Postgres host. |
+| Koyeb Free | 512 MB, 0.1 vCPU web service | New accounts may need a paid plan first; not suitable as the only host. |
+| Neon Free | PostgreSQL 1 GB per project, 100 CU-hours per month, suspends after 5 minutes idle | Good free database for the backend; requires `SPRING_DATASOURCE_URL`. |
+| Cloudflare Pages / Netlify / Vercel | Static frontend hosting | Good host for the `frontend/dist` build; set `VITE_API_BASE_URL` to the public backend URL and add it to `CORS_ALLOWED_ORIGINS`. |
+
+Practical free architecture when an account is available:
+
+1. Static frontend on Cloudflare Pages or Netlify (build `frontend`, output `dist`, env `VITE_API_BASE_URL=https://<backend-host>/api/v1`).
+2. Backend, AI service and managed PostgreSQL on Railway (three services, one project) or backend + PostgreSQL on Render with the AI service on Railway.
+3. Set `JWT_SECRET`, `POSTGRES_*`, `CORS_ALLOWED_ORIGINS=https://<frontend-host>`, `AI_SERVICE_URL`, `STORAGE_PATH` and `SEED_DEMO_DATA=false`.
+4. Resume file storage is a local volume: on ephemeral hosts like Render without a disk, uploaded files disappear on redeploy. For a real deployment either attach a persistent volume or move `ResumeStorageService` to S3-compatible object storage.
+
+Blockers to a one-click free deployment of the full Compose stack:
+
+- No free PaaS allows four always-on containers with a persistent volume and managed PostgreSQL in one project without sleeping or expiry.
+- The Spring Boot backend with HikariCP, Flyway and PDFBox/POI fits in 512 MB but has little headroom for uploads; 1 GB is safer.
+- Free PostgreSQL on Render expires after 30 days; Railway Free pauses when the monthly usage is spent.
+- Resume storage is not durable on hosts without a disk.
 
 ## CI
 
 `.github/workflows/ci.yml` has five jobs:
 
-1. `backend` — `mvn test` on H2.
-2. `backend-postgres` — packages the jar, starts it against a PostgreSQL 16 service container, waits for `/actuator/health` and calls the public jobs API. This proves Flyway migrations and Hibernate schema validation against PostgreSQL on every push.
-3. `ai-service` — installs requirements and runs `pytest -q`.
-4. `frontend` — `bun install --frozen-lockfile`, `bun run build`, `bun run test`.
-5. `docker` — validates `docker-compose.yml` and builds all three images.
+1. `backend` — `mvn test` on H2 (19 tests).
+2. `backend-postgres` — packages the jar, starts it against a PostgreSQL 16 service container with demo data, waits for `/actuator/health` and calls the public jobs API. This proves Flyway migrations, schema validation and seeding against PostgreSQL on every push.
+3. `ai-service` — installs requirements and runs `pytest -q` (22 tests). `ai-service/pytest.ini` sets the import path.
+4. `frontend` — `bun install --frozen-lockfile`, `bun run build` (TypeScript + Vite) and `bun run test` (Vitest, 10 tests).
+5. `docker-e2e` — validates `docker-compose.yml`, builds all three images, starts the full stack with PostgreSQL, waits for the AI, backend and frontend health endpoints, checks the public jobs API, then runs the Playwright browser suite (`frontend/e2e`) against `http://127.0.0.1:3000`. The seven tests cover registration, job publishing, consent-gated resume upload and analysis, applying, recruiter stage changes, interview scheduling, interview preparation, admin access and resume deletion with real clicks and keyboard input.

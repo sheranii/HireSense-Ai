@@ -116,7 +116,37 @@ interface RequestOptions {
   signal?: AbortSignal
 }
 
-async function raw<T>(path: string, options: RequestOptions = {}, retry = true): Promise<T> {
+/** Dispatched with detail=true while a sleeping free-tier backend wakes up. */
+export const SERVER_WAKING_EVENT = 'hs:server-waking'
+
+const WAKE_MAX_RETRIES = 8
+const WAKE_RETRY_DELAY_MS = 8000
+const WAKE_STATUSES = new Set([502, 503, 504])
+
+function setServerWaking(active: boolean) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<boolean>(SERVER_WAKING_EVENT, { detail: active }))
+  }
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function raw<T>(path: string, options: RequestOptions = {}, retry = true, attempt = 0): Promise<T> {
+  const method = options.method || 'GET'
+  // Only safe, idempotent GET requests are retried while the host spins up.
+  const canWakeRetry = method === 'GET' && attempt < WAKE_MAX_RETRIES && !options.signal?.aborted
+  const wakeAndRetry = async (): Promise<T> => {
+    setServerWaking(true)
+    await sleep(WAKE_RETRY_DELAY_MS)
+    if (options.signal?.aborted) {
+      setServerWaking(false)
+      throw new ApiError('Request cancelled.', 0, 'ABORTED')
+    }
+    return raw<T>(path, options, retry, attempt + 1)
+  }
+
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (!options.formData && options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.auth !== false) {
@@ -126,14 +156,19 @@ async function raw<T>(path: string, options: RequestOptions = {}, retry = true):
   let res: Response
   try {
     res = await fetch(`${API_BASE}${path}`, {
-      method: options.method || 'GET',
+      method,
       headers,
       body: options.formData ? options.formData : options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
     })
   } catch {
+    if (canWakeRetry) return wakeAndRetry()
+    setServerWaking(false)
     throw new ApiError('Cannot reach the server. Check your connection and try again.', 0, 'NETWORK_ERROR')
   }
+
+  if (WAKE_STATUSES.has(res.status) && canWakeRetry) return wakeAndRetry()
+  setServerWaking(false)
 
   if (res.status === 401 && retry && options.auth !== false && tokenStore.refresh()) {
     const refreshed = await tryRefresh()
@@ -143,16 +178,24 @@ async function raw<T>(path: string, options: RequestOptions = {}, retry = true):
   if (res.status === 204) return undefined as T
 
   let envelope: ApiEnvelope<T> | { message?: string; detail?: string } | null = null
+  let parsed = true
   try {
     envelope = await res.json()
   } catch {
-    // non-JSON error body
+    // non-JSON body (for example a proxy error page)
+    parsed = false
   }
 
   if (!res.ok) {
     const env = envelope as { message?: string; data?: { code?: string; fields?: Record<string, string> }; detail?: string } | null
     const message = env?.message || env?.detail || `Request failed (${res.status})`
     throw new ApiError(message, res.status, env?.data?.code, env?.data?.fields)
+  }
+
+  // A 200 response without the API envelope means a proxy or loading page answered.
+  if (!parsed || !envelope || typeof envelope !== 'object' || !('data' in envelope)) {
+    if (canWakeRetry) return wakeAndRetry()
+    throw new ApiError('The server returned an unexpected response. Try again in a moment.', res.status, 'BAD_RESPONSE')
   }
   return (envelope as ApiEnvelope<T>).data
 }

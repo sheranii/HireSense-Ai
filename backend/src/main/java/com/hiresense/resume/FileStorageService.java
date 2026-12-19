@@ -4,6 +4,7 @@ import com.hiresense.common.ApiException;
 import com.hiresense.config.AppProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -17,7 +18,8 @@ import java.util.UUID;
  * never by user-supplied names, which prevents path traversal.
  */
 @Service
-public class FileStorageService {
+@ConditionalOnProperty(name = "app.storage.backend", havingValue = "disk", matchIfMissing = true)
+public class FileStorageService implements ResumeFileStorage {
     private static final Logger log = LoggerFactory.getLogger(FileStorageService.class);
     private final Path root;
 

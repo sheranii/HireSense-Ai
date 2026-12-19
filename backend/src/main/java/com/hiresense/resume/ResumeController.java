@@ -32,11 +32,9 @@ import java.util.UUID;
 @Tag(name = "Resumes")
 public class ResumeController {
     private final ResumeService resumeService;
-    private final FileStorageService storage;
 
-    public ResumeController(ResumeService resumeService, FileStorageService storage) {
+    public ResumeController(ResumeService resumeService) {
         this.resumeService = resumeService;
-        this.storage = storage;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

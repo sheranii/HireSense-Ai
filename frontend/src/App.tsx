@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
+import { ServerWakeBanner } from '@/components/ServerWakeBanner'
 import Landing from '@/pages/Landing'
 import Login from '@/pages/Login'
 import Register from '@/pages/Register'
@@ -32,7 +33,9 @@ import AdminAuditLogs from '@/pages/admin/AuditLogs'
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <ServerWakeBanner />
+      <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -80,6 +83,7 @@ export default function App() {
       <Route path="/recruiter/*" element={<Navigate to="/recruiter" replace />} />
       <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
       <Route path="*" element={<NotFound />} />
-    </Routes>
+      </Routes>
+    </>
   )
 }

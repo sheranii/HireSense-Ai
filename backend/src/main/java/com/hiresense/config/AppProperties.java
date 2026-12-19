@@ -11,7 +11,7 @@ public record AppProperties(Jwt jwt, Cors cors, Ai ai, Storage storage, Upload u
 
     public record Ai(String baseUrl, int timeoutSeconds, int connectTimeoutSeconds) {}
 
-    public record Storage(String path) {}
+    public record Storage(String path, String backend) {}
 
     public record Upload(int maxSizeMb) {}
 

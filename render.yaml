@@ -1,0 +1,68 @@
+# Render Blueprint for the free HireSense AI deployment.
+#
+#   Frontend    static site (free)       -> https://hiresense-frontend.onrender.com
+#   Backend     Docker web service (free, 0.1 CPU / 512 MB) -> https://hiresense-backend.onrender.com
+#   AI service  Docker web service (free, 0.1 CPU / 512 MB) -> https://hiresense-ai.onrender.com
+#   Database    Neon PostgreSQL Free (external, set SPRING_DATASOURCE_URL)
+#
+# Free web services spin down after 15 minutes without traffic. Resume files
+# are stored in PostgreSQL (STORAGE_BACKEND=database) because the free disk is
+# ephemeral. Demo accounts are disabled by the prod profile.
+#
+# Values marked `sync: false` are prompted for in the Render Dashboard.
+
+services:
+  - type: web
+    name: hiresense-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: STORAGE_BACKEND
+        value: database
+      - key: DB_POOL_SIZE
+        value: "3"
+      # Leaves heap room for metaspace and code cache inside the 512 MB plan.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=60 -XX:MaxMetaspaceSize=96m -XX:ReservedCodeCacheSize=48m -Xss512k
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: AI_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: hiresense-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    healthCheckPath: /health
+    envVars:
+      - key: AI_PROVIDER
+        value: template
+
+  - type: web
+    name: hiresense-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: bun install --frozen-lockfile && bun run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false

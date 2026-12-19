@@ -1,0 +1,19 @@
+# Production profile for managed hosting (Render Web Service + Neon PostgreSQL).
+# Secrets come only from the environment; there are no fallback defaults.
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:3}
+      minimum-idle: 1
+
+app:
+  jwt:
+    # No default in production: startup fails when JWT_SECRET is missing.
+    secret: ${JWT_SECRET}
+  seed:
+    # Demo accounts must never exist on a public deployment.
+    demo-data: false
+  storage:
+    # Render Free has an ephemeral disk, so resume files live in PostgreSQL.
+    backend: ${STORAGE_BACKEND:database}

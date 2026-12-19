@@ -44,7 +44,7 @@ public class ResumeService {
     private final SkillRepository skills;
     private final CandidateSkillRepository candidateSkills;
     private final ResumeTextExtractor extractor;
-    private final FileStorageService storage;
+    private final ResumeFileStorage storage;
     private final ResumeFallback fallback;
     private final AiClient ai;
     private final AuditService audit;
@@ -57,7 +57,7 @@ public class ResumeService {
 
     public ResumeService(ResumeRepository resumes, ResumeAnalysisRepository analyses, UserRepository users,
                          JobRepository jobs, SkillRepository skills, CandidateSkillRepository candidateSkills,
-                         ResumeTextExtractor extractor, FileStorageService storage, ResumeFallback fallback,
+                         ResumeTextExtractor extractor, ResumeFileStorage storage, ResumeFallback fallback,
                          AiClient ai, AuditService audit, AppProperties properties, ObjectMapper mapper,
                          ApplicationRepository applicationRepo, ApplicationStatusHistoryRepository historyRepo,
                          MatchResultRepository matchRepo, InterviewRepository interviewRepo) {

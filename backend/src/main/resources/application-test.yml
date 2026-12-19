@@ -17,6 +17,7 @@ spring:
 app:
   storage:
     path: ${java.io.tmpdir}/hiresense-test-storage
+    backend: disk
   ai:
     base-url: http://localhost:9
     timeout-seconds: 1
